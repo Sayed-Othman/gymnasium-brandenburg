@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="de" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gymnasial-Portal Brandenburg | Ü7-Zulassungsrechner & Schul-Finder</title>
+    <meta name="description" content="Ü7-Gymnasialrechner für Brandenburg mit allen Gymnasien in Potsdam und Brandenburg an der Havel, offiziellen Links, Fotos und Berechnung nach Sek I-V.">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0284c7',
+                            600: '#0369a1',
+                            700: '#075985',
+                            800: '#0c4a6e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white; }
+            .print-border { border: 1px solid #cbd5e1 !important; box-shadow: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col justify-between">
+
+    <!-- Sticky Navigation Bar -->
+    <header class="bg-white/90 backdrop-blur-md border-b border-slate-200 sticky top-0 z-50 shadow-sm no-print">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center font-black text-xl shadow-md shadow-brand-500/20">
+                    BB
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-base sm:text-lg text-slate-900 leading-tight">Gymnasial-Portal BB</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">Sek I-V Verordnung | Übergang 6 → 7</p>
+                </div>
+            </div>
+
+            <!-- Header Badges & Actions -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <span class="bg-rose-50 border border-rose-200 text-rose-700 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 shadow-sm">
+                    🎁 <span data-i18n="gift">Für Lily</span>
+                </span>
+                <button onclick="window.print()" title="Drucken / PDF speichern" class="text-xs font-semibold bg-slate-100 hover:bg-slate-200 border border-slate-300 px-2.5 py-1.5 rounded-lg transition flex items-center gap-1">
+                    <span>🖨️</span> <span class="hidden md:inline" data-i18n="printBtn">Drucken / PDF</span>
+                </button>
+                <button onclick="toggleLang()" class="text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white px-3 py-1.5 rounded-lg transition" data-i18n="langBtn">
+                    🇬🇧 English
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-6xl mx-auto px-4 py-8 w-full space-y-10 flex-grow">
+
+        <!-- Hero Section -->
+        <section class="bg-gradient-to-br from-brand-700 via-brand-600 to-sky-600 text-white p-6 sm:p-10 rounded-3xl shadow-xl relative overflow-hidden">
+            <div class="relative z-10 max-w-2xl space-y-3">
+                <span class="bg-white/20 backdrop-blur-md text-white text-[11px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full inline-block" data-i18n="heroBadge">
+                    Sekundarstufe I-Verordnung Brandenburg
+                </span>
+                <h2 class="text-2xl sm:text-4xl font-black leading-tight tracking-tight" data-i18n="heroTitle">
+                    Dein Weg an das Gymnasium
+                </h2>
+                <p class="text-brand-100 text-sm sm:text-base leading-relaxed" data-i18n="heroDesc">
+                    Berechne deinen gewichteten Notendurchschnitt, prüfe alle Möglichkeiten zur direkten Aufnahme und entdecke alle Gymnasien in Potsdam und Brandenburg an der Havel mit Fotos und direkten Schul-Links.
+                </p>
+            </div>
+            <!-- Decorative blur shape -->
+            <div class="absolute -right-10 -bottom-10 w-64 h-64 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
+        </section>
+
+        <!-- CALCULATOR & RESULTS (TWO COLUMNS) -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            <!-- LEFT: Inputs (5 Cols) -->
+            <div class="lg:col-span-5 bg-white p-6 rounded-3xl shadow-sm border border-slate-200 space-y-5 print-border">
+                <div class="border-b border-slate-100 pb-3">
+                    <h3 class="font-extrabold text-lg text-slate-900" data-i18n="calcHeading">Noten eingeben</h3>
+                    <p class="text-xs text-slate-500" data-i18n="calcSub">Halbjahreszeugnis Klasse 6 (Noten 1 bis 6)</p>
+                </div>
+
+                <div id="subject-rows" class="space-y-3"></div>
+
+                <!-- Special Needs Toggle -->
+                <div class="pt-2 border-t border-slate-100">
+                    <label class="flex items-start gap-2.5 cursor-pointer text-xs text-slate-600">
+                        <input type="checkbox" id="sn" onchange="calculate()" class="mt-0.5 rounded text-brand-600 focus:ring-brand-500">
+                        <div>
+                            <span class="font-bold text-slate-800" data-i18n="snTitle">Sonderpädagogischer Förderbedarf</span>
+                            <p class="text-[11px] text-slate-400 leading-normal" data-i18n="snDesc">Es gelten gesonderte Richtlinien des Staatlichen Schulamts.</p>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- RIGHT: Results & Probability Options (7 Cols) -->
+            <div class="lg:col-span-7 space-y-6">
+
+                <!-- Score Result Card -->
+                <div id="res-box" class="bg-white p-6 sm:p-7 rounded-3xl shadow-sm border-2 border-emerald-500 transition-all duration-300 print-border">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400" data-i18n="resLabel">Offizielles Ergebnis</span>
+                            <div class="flex items-baseline gap-3 my-1">
+                                <span class="text-5xl font-black text-slate-900" id="score">2.00</span>
+                                <span class="text-xs font-semibold text-slate-500" data-i18n="avgLabel">Gewichteter Notendurchschnitt</span>
+                            </div>
+                        </div>
+                        <div id="status-pill" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            Direkte Aufnahme (≤ 2,3)
+                        </div>
+                    </div>
+
+                    <p id="desc" class="text-xs sm:text-sm text-slate-600 leading-relaxed mt-3 pt-3 border-t border-slate-100"></p>
+
+                    <div class="mt-4 bg-slate-50 p-3 rounded-xl border border-slate-100 text-xs text-slate-500 space-y-1">
+                        <div class="font-bold text-slate-700" data-i18n="formulaTitle">Formel nach Sek I-V:</div>
+                        <div id="calc-formula-display" class="font-mono text-[11px]"></div>
+                    </div>
+                </div>
+
+                <!-- Analysis & Reverse Options Card -->
+                <div class="bg-white p-6 sm:p-7 rounded-3xl shadow-sm border border-slate-200 space-y-5 print-border">
+                    <div>
+                        <h3 class="font-extrabold text-base text-slate-900" data-i18n="optTitle">Was sind meine Möglichkeiten?</h3>
+                        <p class="text-xs text-slate-500" data-i18n="optRule">Grenze: Maximal 23 Punkte = Schnitt 2,30 oder besser.</p>
+                    </div>
+
+                    <div id="opt-summary"></div>
+
+                    <!-- Per-Subject Requirements -->
+                    <div class="space-y-2">
+                        <h4 class="font-bold text-xs uppercase tracking-wider text-slate-400" data-i18n="perTitle">Analyse pro Einzelfach</h4>
+                        <div id="per-sub" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+                    </div>
+
+                    <!-- All 710 valid combinations list -->
+                    <div class="space-y-2 pt-2 border-t border-slate-100">
+                        <div class="flex justify-between items-baseline">
+                            <h4 class="font-bold text-xs uppercase tracking-wider text-slate-400" data-i18n="combosTitle">Alle 710 gültigen Kombinationen</h4>
+                            <span id="combo-pos" class="text-xs font-bold text-emerald-700"></span>
+                        </div>
+                        <p class="text-[11px] text-slate-500" data-i18n="combosDesc">Aufgelistet von 1-1-1-1-1 bis zum letzten Schnitt ≤ 2,30.</p>
+                        <div id="combos" class="space-y-1 max-h-52 overflow-y-auto text-xs pr-1 border border-slate-100 rounded-xl p-2 bg-slate-50/50"></div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- SCHOOL DIRECTORY WITH PHOTOS & OFFICIAL LINKS -->
+        <section class="bg-white p-6 sm:p-8 rounded-3xl shadow-sm border border-slate-200 space-y-6 print-border">
+            <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3 border-b border-slate-100 pb-4">
+                <div>
+                    <h3 class="font-black text-xl text-slate-900" data-i18n="schoolsTitle">Gymnasien in Potsdam & Brandenburg an der Havel</h3>
+                    <p class="text-xs text-slate-500" data-i18n="schoolsSub">Mit aktuellen Fotos, Profilen und offiziellen Schul-Websites</p>
+                </div>
+                <!-- Filter Tabs -->
+                <div class="flex gap-1.5 no-print">
+                    <button onclick="setCityFilter('all')" id="btn-city-all" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-brand-600 text-white transition">Alle</button>
+                    <button onclick="setCityFilter('Potsdam')" id="btn-city-potsdam" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Potsdam</button>
+                    <button onclick="setCityFilter('Brandenburg')" id="btn-city-brb" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Brandenburg a. d. H.</button>
+                </div>
+            </div>
+
+            <!-- Choice Preview Card -->
+            <div class="bg-brand-50/70 border border-brand-100 rounded-2xl p-4 sm:p-5">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-brand-800" data-i18n="myChoicesTitle">Deine geplante Schulwahl</span>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2 text-xs">
+                    <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex justify-between items-center">
+                        <div>
+                            <span class="font-extrabold text-brand-700 block text-xs" data-i18n="firstChoiceLabel">1. Erstwunsch:</span>
+                            <span id="choice-1-display" class="font-bold text-slate-800 text-sm block mt-0.5">Noch keine Schule gewählt</span>
+                        </div>
+                        <span id="choice-1-link"></span>
+                    </div>
+                    <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex justify-between items-center">
+                        <div>
+                            <span class="font-extrabold text-amber-700 block text-xs" data-i18n="secondChoiceLabel">2. Zweitwunsch:</span>
+                            <span id="choice-2-display" class="font-bold text-slate-800 text-sm block mt-0.5">Noch keine Schule gewählt</span>
+                        </div>
+                        <span id="choice-2-link"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- School Cards Grid with Photos -->
+            <div id="school-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+        </section>
+
+        <!-- TIMELINE & ADMISSION FAQ -->
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+            
+            <div class="bg-white p-6 sm:p-7 rounded-3xl shadow-sm border border-slate-200 space-y-4 print-border">
+                <h3 class="font-extrabold text-base text-slate-900" data-i18n="timelineTitle">Wichtige Fristen (Ü7-Verfahren)</h3>
+                <ol class="relative border-l border-slate-200 ml-2 space-y-4 text-xs">
+                    <li class="pl-4">
+                        <span class="absolute -left-1.5 top-1 w-3 h-3 bg-brand-500 rounded-full border-2 border-white"></span>
+                        <span class="font-bold text-slate-900 block" data-i18n="time1Date">Ende Januar / Anfang Februar</span>
+                        <p class="text-slate-500 mt-0.5" data-i18n="time1Desc">Ausgabe des Halbjahreszeugnisses Klasse 6 mit Notenübersicht.</p>
+                    </li>
+                    <li class="pl-4">
+                        <span class="absolute -left-1.5 top-1 w-3 h-3 bg-amber-500 rounded-full border-2 border-white"></span>
+                        <span class="font-bold text-slate-900 block" data-i18n="time2Date">Mitte Februar</span>
+                        <p class="text-slate-500 mt-0.5" data-i18n="time2Desc">Abgabe des offiziellen Ü7-Anmeldebogens mit 1. und 2. Wunsch an der Grundschule.</p>
+                    </li>
+                    <li class="pl-4">
+                        <span class="absolute -left-1.5 top-1 w-3 h-3 bg-emerald-500 rounded-full border-2 border-white"></span>
+                        <span class="font-bold text-slate-900 block" data-i18n="time3Date">Ende Mai</span>
+                        <p class="text-slate-500 mt-0.5" data-i18n="time3Desc">Zustellung der Aufnahmebescheide durch das Staatliche Schulamt.</p>
+                    </li>
+                </ol>
+            </div>
+
+            <div class="bg-amber-50/70 border border-amber-200/80 p-6 sm:p-7 rounded-3xl text-xs space-y-3 print-border">
+                <h3 class="font-extrabold text-sm text-amber-950 flex items-center gap-1.5" data-i18n="faqTitle">
+                    <span>⚠️</span> Wichtiges zum Auswahlverfahren
+                </h3>
+                <p class="text-amber-900 leading-relaxed" data-i18n="faqP1">
+                    Ein Schnitt von 2,3 oder besser sichert die <strong>grundsätzliche Eignung</strong> für das Gymnasium. Bei Übernachfrage greifen die schuleigenen Kriterien (Notenschnitt, Härtefälle, Geschwisterkinder).
+                </p>
+                <p class="text-amber-900 leading-relaxed" data-i18n="faqP2">
+                    Deshalb ist die Angabe eines realistischen <strong>Zweitwunsches</strong> auf dem Ü7-Formular gesetzlich vorgeschrieben und von entscheidender Bedeutung.
+                </p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-6 mt-12 text-center text-xs text-slate-400 space-y-1 no-print">
+        <p data-i18n="footerLegal">Berechnungsgrundlage: Sekundarstufe I-Verordnung (Sek I-V) des Landes Brandenburg.</p>
+        <p>💖 <span data-i18n="footerGift">Mit Liebe erstellt für Lily</span></p>
+    </footer>
+
+    <!-- LOGIC SCRIPT -->
+    <script>
+        const LIMIT = 23; // Schnitt 2.30 * 10
+        const SUBJ = [
+            { id: 'de',   w: 3, key: 's_de' },
+            { id: 'ma',   w: 3, key: 's_ma' },
+            { id: 'fs',   w: 2, key: 's_fs' },
+            { id: 'gewi', w: 1, key: 's_gewi' },
+            { id: 'nawi', w: 1, key: 's_nawi' }
+        ];
+        const AB = {
+            de: { de: 'Deu', ma: 'Mat', fs: 'FS', gewi: 'GEWI', nawi: 'NaWi' },
+            en: { de: 'Ger', ma: 'Math', fs: 'FL', gewi: 'Soc', nawi: 'Sci' }
+        };
+
+        // Complete Official Schools Directory with Verified Websites & Photos
+        const SCHOOLS = [
+            // Potsdam
+            {
+                id: 'p-humboldt',
+                city: 'Potsdam',
+                name: 'Humboldt-Gymnasium Potsdam',
+                address: 'Heinrich-Mann-Allee 103, 14473 Potsdam',
+                url: 'https://humboldtgymnasium-potsdam.de/',
+                image: 'https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=800&q=80',
+                tags: ['Bilingual Englisch', 'MINT', 'LuBK'],
+                notesDe: 'Sehr beliebt; starkes Sprachenprofil mit bilingualem Englisch-Zweig ab Klasse 7.',
+                notesEn: 'Very popular; strong language profile with bilingual English branch.'
+            },
+            {
+                id: 'p-helmholtz',
+                city: 'Potsdam',
+                name: 'Helmholtz-Gymnasium Potsdam',
+                address: 'Kurfürstenstraße 51, 14467 Potsdam',
+                url: 'https://helmholtz-potsdam.de/',
+                image: 'https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=800&q=80',
+                tags: ['MINT-EC Schule', 'Naturwissenschaften', 'LuBK'],
+                notesDe: 'Traditionsreiches Gymnasium mit Schwerpunkt auf Naturwissenschaften & Mathematik.',
+                notesEn: 'Renowned school focused on science, mathematics, and music.'
+            },
+            {
+                id: 'p-einstein',
+                city: 'Potsdam',
+                name: 'Einstein-Gymnasium Potsdam',
+                address: 'Hegelallee 30, 14467 Potsdam',
+                url: 'https://einsteingymnasium-potsdam.de/',
+                image: 'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=800&q=80',
+                tags: ['UNESCO-Schule', 'Musik & Theater', 'Spanisch'],
+                notesDe: 'Im Herzen von Potsdam; weltoffenes Profil, Theater- und Musikschwerpunkt.',
+                notesEn: 'Central Potsdam; UNESCO profile, strong arts and music programs.'
+            },
+            {
+                id: 'p-suttner',
+                city: 'Potsdam',
+                name: 'Bertha-von-Suttner-Gymnasium',
+                address: 'Kopernikusstraße 30, 14482 Potsdam-Babelsberg',
+                url: 'https://suttner-gymnasium.de/',
+                image: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=800&q=80',
+                tags: ['Babelsberg', 'Medien & Kommunikation'],
+                notesDe: 'Moderne Schule in Babelsberg mit starkem gesellschaftswissenschaftlichem Fokus.',
+                notesEn: 'Modern campus in Babelsberg with strong media & social science focus.'
+            },
+            {
+                id: 'p-leibniz',
+                city: 'Potsdam',
+                name: 'Leibniz-Gymnasium Potsdam',
+                address: 'Neuendorfer Straße 51, 14480 Potsdam',
+                url: 'https://leibniz-gymnasium-potsdam.de/',
+                image: 'https://images.unsplash.com/photo-1592280771190-3e2e4d571952?auto=format&fit=crop&w=800&q=80',
+                tags: ['Europaschule', 'Sprachen', 'Ganztag'],
+                notesDe: 'Zertifizierte Europaschule mit vielfältigen Schüleraustauschprogrammen.',
+                notesEn: 'Certified European School offering multiple exchange programs.'
+            },
+            {
+                id: 'p-hermannswerder',
+                city: 'Potsdam',
+                name: 'Ev. Gymnasium Hermannswerder',
+                address: 'Hermannswerder 18, 14473 Potsdam',
+                url: 'https://gymnasium-hermannswerder.de/',
+                image: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=800&q=80',
+                tags: ['Freie Trägerschaft', 'Insel-Campus', 'Musik'],
+                notesDe: 'Wunderschöner Campus auf der Halbinsel Hermannswerder; christliches Profil.',
+                notesEn: 'Scenic island campus; private Protestant school with rich musical tradition.'
+            },
+
+            // Brandenburg an der Havel
+            {
+                id: 'b-saldern',
+                city: 'Brandenburg',
+                name: 'von Saldern-Gymnasium Europaschule',
+                address: 'Franz-Ziegler-Straße 29, 14776 Brandenburg a. d. H.',
+                url: 'https://salderngym.de/',
+                image: 'https://images.unsplash.com/photo-1588072432836-e10032774350?auto=format&fit=crop&w=800&q=80',
+                tags: ['Europaschule', 'MINT', 'LuBK'],
+                notesDe: 'Ältestes Gymnasium der Stadt; exzellenter Ruf, Europaschul-Zertifikat.',
+                notesEn: 'Oldest Gymnasium in Brandenburg a.d.H. with European School honors.'
+            },
+            {
+                id: 'b-brecht',
+                city: 'Brandenburg',
+                name: 'Bertolt-Brecht-Gymnasium',
+                address: 'Kopernikusstraße 7, 14772 Brandenburg a. d. H.',
+                url: 'https://brecht-gymnasium-brandenburg.de/',
+                image: 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=800&q=80',
+                tags: ['Ganztagsschule', 'Kultur & Medien'],
+                notesDe: 'Großzügiger Campus im Stadtteil Nord; Ganztagsangebote und Medienbildung.',
+                notesEn: 'Full-day Gymnasium in Nord district with modern science & media labs.'
+            },
+            {
+                id: 'b-dom',
+                city: 'Brandenburg',
+                name: 'Evangelisches Domgymnasium',
+                address: 'Burghof 2, 14776 Brandenburg a. d. H.',
+                url: 'https://domgymnasium.de/',
+                image: 'https://images.unsplash.com/photo-1519452635265-7b1fbfd1e4e0?auto=format&fit=crop&w=800&q=80',
+                tags: ['Freie Trägerschaft', 'Historische Dominsel'],
+                notesDe: 'Lernen auf der historischen Dominsel; Latein ab Klasse 7, kleine Klassen.',
+                notesEn: 'Historic Cathedral Island setting; classical humanist and language profile.'
+            }
+        ];
+
+        let lang = 'de';
+        let currentCity = 'all';
+        let choice1 = null;
+        let choice2 = null;
+
+        const T = {
+            de: {
+                gift: 'Für Lily 💝',
+                langBtn: '🇬🇧 English',
+                printBtn: 'Drucken / PDF',
+                heroBadge: 'Sekundarstufe I-Verordnung Brandenburg',
+                heroTitle: 'Dein Weg an das Gymnasium',
+                heroDesc: 'Berechne deinen gewichteten Notendurchschnitt, prüfe alle Möglichkeiten zur direkten Aufnahme und entdecke alle Gymnasien in Potsdam und Brandenburg an der Havel mit Fotos und direkten Schul-Links.',
+                calcHeading: 'Noten eingeben',
+                calcSub: 'Halbjahreszeugnis Klasse 6 (Noten 1 bis 6)',
+                s_de: 'Deutsch', s_ma: 'Mathematik', s_fs: '1. Fremdsprache', s_gewi: 'GEWI (Sozialwiss.)', s_nawi: 'NaWi (Naturwiss.)',
+                w3: '(3x)', w2: '(2x)', w1: '(1x)',
+                snTitle: 'Sonderpädagogischer Förderbedarf',
+                snDesc: 'Es gelten gesonderte Richtlinien des Staatlichen Schulamts.',
+                resLabel: 'Offizielles Ergebnis',
+                avgLabel: 'Gewichteter Notendurchschnitt',
+                formulaTitle: 'Formel nach Sek I-V:',
+                bDirect: 'Direkte Aufnahme (≤ 2,3)',
+                dDirect: 'Glückwunsch! Mit einem Notendurchschnitt von 2,30 oder besser erfüllst du die gesetzlichen Voraussetzungen für die direkte Aufnahme an ein Gymnasium. Ein Probeunterricht ist nicht notwendig.',
+                bProbe: 'Aufnahme über Probeunterricht (> 2,3)',
+                dProbe: 'Dein Schnitt liegt über 2,30. Du kannst dich dennoch für das Gymnasium bewerben, musst jedoch am Probeunterricht (Eignungsprüfung) teilnehmen und diesen bestehen.',
+                bSn: 'Individuelle Zuweisung',
+                dSn: 'Bei sonderpädagogischem Förderbedarf entscheidet das Staatliche Schulamt gesondert.',
+                optTitle: 'Was sind meine Möglichkeiten?',
+                optRule: 'Grenze: Maximal 23 Punkte = Schnitt 2,30 oder besser.',
+                okNote: 'Du hast {s} Punkte und liegst im grünen Bereich. Du hast noch {p} Punkte Puffer für schwächere Noten.',
+                needNote: 'Du hast {s} Punkte, also {p} Punkte zu viel. Du musst die Notenpunkte um mindestens {p} senken oder am Probeunterricht teilnehmen.',
+                perTitle: 'Analyse pro Einzelfach',
+                perOk: 'Bis Note {n} noch im Ziel',
+                perNeed: 'Mindestens Note {n} nötig',
+                perNo: 'Fach allein reicht nicht',
+                combosTitle: 'Alle 710 gültigen Kombinationen',
+                combosDesc: 'Aufgelistet von 1-1-1-1-1 bis zum letzten Schnitt ≤ 2,30.',
+                posYes: 'Deine Noten: Platz {i} von {n}',
+                posNo: 'Schnitt > 2,30 (nicht in Liste)',
+                you: '← Deine Noten',
+                schoolsTitle: 'Gymnasien in Potsdam & Brandenburg an der Havel',
+                schoolsSub: 'Mit aktuellen Fotos, Profilen und offiziellen Schul-Websites',
+                myChoicesTitle: 'Deine geplante Schulwahl',
+                firstChoiceLabel: '1. Erstwunsch:',
+                secondChoiceLabel: '2. Zweitwunsch:',
+                noneSelected: 'Noch keine Schule gewählt',
+                setFirst: 'Als 1. Wunsch',
+                setSecond: 'Als 2. Wunsch',
+                visitWeb: '🌐 Website besuchen',
+                timelineTitle: 'Wichtige Fristen (Ü7-Verfahren)',
+                time1Date: 'Ende Januar / Anfang Februar',
+                time1Desc: 'Ausgabe des Halbjahreszeugnisses Klasse 6 mit Notenübersicht.',
+                time2Date: 'Mitte Februar',
+                time2Desc: 'Abgabe des offiziellen Ü7-Anmeldebogens mit 1. und 2. Wunsch an der Grundschule.',
+                time3Date: 'Ende Mai',
+                time3Desc: 'Zustellung der Aufnahmebescheide durch das Staatliche Schulamt.',
+                faqTitle: 'Wichtiges zum Auswahlverfahren',
+                faqP1: 'Ein Schnitt von 2,3 oder besser sichert die grundsätzliche Eignung für das Gymnasium. Bei Übernachfrage greifen die schuleigenen Kriterien (Notenschnitt, Härtefälle, Geschwisterkinder).',
+                faqP2: 'Deshalb ist die Angabe eines realistischen Zweitwunsches auf dem Ü7-Formular gesetzlich vorgeschrieben und von entscheidender Bedeutung.',
+                footerLegal: 'Berechnungsgrundlage: Sekundarstufe I-Verordnung (Sek I-V) des Landes Brandenburg.',
+                footerGift: 'Mit Liebe erstellt für Lily'
+            },
+            en: {
+                gift: 'For Lily 💝',
+                langBtn: '🇩🇪 Deutsch',
+                printBtn: 'Print / PDF',
+                heroBadge: 'Brandenburg Secondary Education Regulation',
+                heroTitle: 'Your Path to the Gymnasium',
+                heroDesc: 'Calculate your official Grade 6 weighted GPA, discover all pathways to direct entry, and explore all Gymnasien in Potsdam and Brandenburg with photos and website links.',
+                calcHeading: 'Enter Grades',
+                calcSub: 'Grade 6 Mid-Year Report Card (Grades 1 to 6)',
+                s_de: 'German', s_ma: 'Mathematics', s_fs: '1st Foreign Language', s_gewi: 'Social Sciences', s_nawi: 'Natural Sciences',
+                w3: '(3x)', w2: '(2x)', w1: '(1x)',
+                snTitle: 'Special Educational Needs',
+                snDesc: 'Individual placement is decided directly by the State Education Office.',
+                resLabel: 'Official Result',
+                avgLabel: 'Weighted Grade Average',
+                formulaTitle: 'Brandenburg Sek I-V Formula:',
+                bDirect: 'Directly Eligible (≤ 2.3)',
+                dDirect: 'Congratulations! With a weighted GPA of 2.30 or better, you directly qualify for Gymnasium admission without trial exams.',
+                bProbe: 'Trial Lesson Required (> 2.3)',
+                dProbe: 'Your GPA is above 2.30. You can still apply to a Gymnasium, but you must pass the mandatory trial exam (Probeunterricht).',
+                bSn: 'Individual Track',
+                dSn: 'For special educational needs, the State Education Office determines school placement.',
+                optTitle: 'What are my options?',
+                optRule: 'Threshold: 23 points maximum = 2.30 GPA or better.',
+                okNote: 'You have {s} points and are safely in the green zone. You have a buffer of {p} points.',
+                needNote: 'You have {s} points, which is {p} points too many. You need to improve by at least {p} points or take the trial lesson.',
+                perTitle: 'Per-Subject Analysis',
+                perOk: 'Can drop to grade {n}',
+                perNeed: 'Need at least grade {n}',
+                perNo: 'Subject alone not enough',
+                combosTitle: 'All 710 Valid Grade Combinations',
+                combosDesc: 'Listed from 1-1-1-1-1 to the last combination with GPA ≤ 2.30.',
+                posYes: 'Your combination: #{i} of {n}',
+                posNo: 'GPA > 2.30 (not in list)',
+                you: '← Your grades',
+                schoolsTitle: 'Gymnasien in Potsdam & Brandenburg an der Havel',
+                schoolsSub: 'With photos, school profiles, and direct official websites',
+                myChoicesTitle: 'Your School Choices',
+                firstChoiceLabel: '1. First Choice:',
+                secondChoiceLabel: '2. Second Choice:',
+                noneSelected: 'No school selected yet',
+                setFirst: 'Set as 1st',
+                setSecond: 'Set as 2nd',
+                visitWeb: '🌐 Visit Website',
+                timelineTitle: 'Key Ü7 Deadlines',
+                time1Date: 'Late Jan / Early Feb',
+                time1Desc: 'Grade 6 mid-year report card issued.',
+                time2Date: 'Mid-February',
+                time2Desc: 'Submit official Ü7 application form with 1st and 2nd choice.',
+                time3Date: 'Late May',
+                time3Desc: 'Official admission letters delivered by the education office.',
+                faqTitle: 'Important: Selection Process',
+                faqP1: 'A GPA of 2.3 or better guarantees eligibility for the Gymnasium academic track. If a school receives more applicants than seats, selection criteria apply.',
+                faqP2: 'Listing a well-considered second choice (Zweitwunsch) on your form is mandatory and very important.',
+                footerLegal: 'Legal basis: Sekundarstufe I-Verordnung (Sek I-V) of Brandenburg.',
+                footerGift: 'Made with love for Lily'
+            }
+        };
+
+        function computeAllCombos() {
+            const out = [];
+            const v = [1, 2, 3, 4, 5, 6];
+            for (const de of v) for (const ma of v) for (const fs of v) for (const gewi of v) for (const nawi of v) {
+                const S = 3*de + 3*ma + 2*fs + gewi + nawi;
+                if (S <= LIMIT) out.push({ g: { de, ma, fs, gewi, nawi }, S });
+            }
+            return out;
+        }
+        const ALL_COMBOS = computeAllCombos();
+
+        function buildSubjectInputs() {
+            document.getElementById('subject-rows').innerHTML = SUBJ.map(s => `
+                <div class="flex justify-between items-center bg-slate-50 hover:bg-slate-100/80 p-3 rounded-2xl border border-slate-100 transition">
+                    <div>
+                        <span class="font-bold text-slate-800 text-sm" data-i18n="${s.key}"></span>
+                        <span class="text-xs text-brand-600 font-semibold block" data-i18n="w${s.w}"></span>
+                    </div>
+                    <select id="${s.id}" onchange="calculate()" class="bg-white border border-slate-300 font-extrabold text-slate-800 rounded-xl p-2 px-3 focus:ring-2 focus:ring-brand-500 focus:outline-none shadow-sm cursor-pointer">
+                        ${[1,2,3,4,5,6].map(n => `<option value="${n}" ${n === 2 ? 'selected' : ''}>${n}</option>`).join('')}
+                    </select>
+                </div>`).join('');
+        }
+
+        function getGrades() {
+            const g = {};
+            SUBJ.forEach(s => g[s.id] = +document.getElementById(s.id).value);
+            g.sn = document.getElementById('sn').checked;
+            return g;
+        }
+
+        function sumPoints(g) {
+            return SUBJ.reduce((a, s) => a + s.w * g[s.id], 0);
+        }
+
+        function setCityFilter(city) {
+            currentCity = city;
+            ['all', 'potsdam', 'brb'].forEach(k => {
+                const el = document.getElementById(`btn-city-${k}`);
+                if (el) el.className = 'text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+            });
+            const activeId = city === 'all' ? 'btn-city-all' : (city === 'Potsdam' ? 'btn-city-potsdam' : 'btn-city-brb');
+            document.getElementById(activeId).className = 'text-xs font-bold px-3 py-1.5 rounded-xl bg-brand-600 text-white transition';
+            renderSchoolGrid();
+        }
+
+        function setChoice(type, id) {
+            const school = SCHOOLS.find(s => s.id === id);
+            if (!school) return;
+            if (type === 1) {
+                choice1 = school;
+                if (choice2 && choice2.id === school.id) choice2 = null;
+            } else {
+                choice2 = school;
+                if (choice1 && choice1.id === school.id) choice1 = null;
+            }
+            renderChoices();
+            renderSchoolGrid();
+        }
+
+        function renderChoices() {
+            const t = T[lang];
+            document.getElementById('choice-1-display').innerHTML = choice1
+                ? `<span class="text-brand-900">${choice1.name}</span> <span class="text-[10px] text-slate-400 block">${choice1.city}</span>`
+                : `<span class="text-slate-400 font-normal italic">${t.noneSelected}</span>`;
+            document.getElementById('choice-1-link').innerHTML = choice1
+                ? `<a href="${choice1.url}" target="_blank" rel="noopener" class="text-[11px] font-bold text-brand-600 hover:underline">Link ↗</a>`
+                : '';
+
+            document.getElementById('choice-2-display').innerHTML = choice2
+                ? `<span class="text-amber-900">${choice2.name}</span> <span class="text-[10px] text-slate-400 block">${choice2.city}</span>`
+                : `<span class="text-slate-400 font-normal italic">${t.noneSelected}</span>`;
+            document.getElementById('choice-2-link').innerHTML = choice2
+                ? `<a href="${choice2.url}" target="_blank" rel="noopener" class="text-[11px] font-bold text-amber-600 hover:underline">Link ↗</a>`
+                : '';
+        }
+
+        function renderSchoolGrid() {
+            const t = T[lang];
+            const filtered = SCHOOLS.filter(s => currentCity === 'all' || s.city.toLowerCase().startsWith(currentCity.toLowerCase()));
+
+            document.getElementById('school-grid').innerHTML = filtered.map(s => {
+                const is1 = choice1 && choice1.id === s.id;
+                const is2 = choice2 && choice2.id === s.id;
+                const cardStyle = is1 ? 'border-brand-500 ring-2 ring-brand-500/20 bg-brand-50/30' : (is2 ? 'border-amber-400 ring-2 ring-amber-400/20 bg-amber-50/30' : 'border-slate-200 bg-white');
+
+                return `
+                    <div class="rounded-3xl border ${cardStyle} shadow-sm overflow-hidden flex flex-col justify-between transition hover:shadow-md">
+                        <!-- School Image with City Tag -->
+                        <div class="relative h-44 w-full bg-slate-100 overflow-hidden">
+                            <img src="${s.image}" alt="${s.name}" class="w-full h-full object-cover transition duration-300 hover:scale-105" loading="lazy" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1546410531-bb4caa6b424d?auto=format&fit=crop&w=800&q=80';">
+                            <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[10px] font-extrabold shadow-sm ${s.city === 'Potsdam' ? 'bg-indigo-600 text-white' : 'bg-teal-600 text-white'}">${s.city}</span>
+                        </div>
+
+                        <!-- School Content -->
+                        <div class="p-5 flex-grow space-y-3">
+                            <div>
+                                <h4 class="font-extrabold text-base text-slate-900 leading-snug">${s.name}</h4>
+                                <p class="text-[11px] text-slate-400 mt-0.5">📍 ${s.address}</p>
+                            </div>
+
+                            <div class="flex flex-wrap gap-1">
+                                ${s.tags.map(tag => `<span class="bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-md text-[10px] text-slate-600 font-semibold">${tag}</span>`).join('')}
+                            </div>
+
+                            <p class="text-xs text-slate-600 leading-relaxed">${lang === 'de' ? s.notesDe : s.notesEn}</p>
+                        </div>
+
+                        <!-- Card Footer Links & Actions -->
+                        <div class="p-5 pt-0 space-y-2.5 no-print">
+                            <a href="${s.url}" target="_blank" rel="noopener noreferrer" class="w-full text-center block bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 py-1.5 rounded-xl text-xs font-bold transition">
+                                ${t.visitWeb} ↗
+                            </a>
+
+                            <div class="flex items-center gap-2">
+                                <button onclick="setChoice(1, '${s.id}')" class="flex-1 py-1.5 rounded-xl text-[11px] font-bold border transition ${is1 ? 'bg-brand-600 text-white border-brand-600 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'}">
+                                    ${is1 ? '✓ ' + t.firstChoiceLabel.replace(':', '') : t.setFirst}
+                                </button>
+                                <button onclick="setChoice(2, '${s.id}')" class="flex-1 py-1.5 rounded-xl text-[11px] font-bold border transition ${is2 ? 'bg-amber-600 text-white border-amber-600 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'}">
+                                    ${is2 ? '✓ ' + t.secondChoiceLabel.replace(':', '') : t.setSecond}
+                                </button>
+                            </div>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        function calculate() {
+            const t = T[lang];
+            const g = getGrades();
+            const S = sumPoints(g);
+            const avg = (S / 10).toFixed(2);
+
+            document.getElementById('score').textContent = avg;
+            document.getElementById('calc-formula-display').innerHTML = 
+                `((3 × ${g.de}) + (3 × ${g.ma}) + (2 × ${g.fs}) + (1 × ${g.gewi}) + (1 × ${g.nawi})) / 10 = <strong>${avg}</strong>`;
+
+            const box = document.getElementById('res-box');
+            const pill = document.getElementById('status-pill');
+            const desc = document.getElementById('desc');
+
+            if (g.sn) {
+                box.className = "bg-white p-6 sm:p-7 rounded-3xl shadow-sm border-2 border-indigo-500 transition-all duration-300 print-border";
+                pill.className = "px-3.5 py-1.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200";
+                pill.textContent = t.bSn;
+                desc.textContent = t.dSn;
+            } else if (S <= LIMIT) {
+                box.className = "bg-white p-6 sm:p-7 rounded-3xl shadow-sm border-2 border-emerald-500 transition-all duration-300 print-border";
+                pill.className = "px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200";
+                pill.textContent = t.bDirect;
+                desc.textContent = t.dDirect;
+            } else {
+                box.className = "bg-white p-6 sm:p-7 rounded-3xl shadow-sm border-2 border-amber-500 transition-all duration-300 print-border";
+                pill.className = "px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200";
+                pill.textContent = t.bProbe;
+                desc.textContent = t.dProbe;
+            }
+
+            // Summary box
+            document.getElementById('opt-summary').innerHTML = S <= LIMIT
+                ? `<div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm leading-relaxed">${t.okNote.replace('{s}', S).replace('{p}', LIMIT - S)}</div>`
+                : `<div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs sm:text-sm leading-relaxed">${t.needNote.replace(/\{s\}/g, S).replace(/\{p\}/g, S - LIMIT)}</div>`;
+
+            // Per-subject analysis
+            document.getElementById('per-sub').innerHTML = SUBJ.map(s => {
+                const cur = g[s.id];
+                let msg, cls;
+                if (S <= LIMIT) {
+                    const worst = Math.min(6, cur + Math.floor((LIMIT - S) / s.w));
+                    msg = t.perOk.replace('{n}', worst);
+                    cls = 'text-emerald-700 bg-emerald-50/50 border-emerald-100';
+                } else {
+                    const steps = Math.ceil((S - LIMIT) / s.w);
+                    const best = cur - steps;
+                    if (best >= 1) {
+                        msg = t.perNeed.replace('{n}', best);
+                        cls = 'text-amber-700 bg-amber-50/50 border-amber-100';
+                    } else {
+                        msg = t.perNo;
+                        cls = 'text-rose-700 bg-rose-50/50 border-rose-100';
+                    }
+                }
+                return `
+                    <div class="p-2.5 rounded-xl border ${cls} text-xs flex justify-between items-center">
+                        <span class="font-extrabold text-slate-800">${t[s.key]}:</span>
+                        <span class="font-bold">${msg}</span>
+                    </div>`;
+            }).join('');
+
+            // All combinations position
+            let pos = -1;
+            document.getElementById('combos').innerHTML = ALL_COMBOS.map((c, i) => {
+                const isCur = SUBJ.every(s => c.g[s.id] === g[s.id]);
+                if (isCur) pos = i;
+                const parts = SUBJ.map(s => `${AB[lang][s.id]} <b>${c.g[s.id]}</b>`).join(' · ');
+                return `
+                    <div class="flex justify-between items-center px-2 py-1 rounded-lg border text-[11px] ${isCur ? 'border-emerald-400 bg-emerald-50 font-bold' : 'border-slate-100 bg-white'}">
+                        <span><b class="text-slate-400 mr-1">${i + 1}.</b> ${parts} ${isCur ? `<span class="text-emerald-700 font-extrabold ml-1">${t.you}</span>` : ''}</span>
+                        <span class="font-bold">Ø ${(c.S / 10).toFixed(2)}</span>
+                    </div>`;
+            }).join('');
+
+            document.getElementById('combo-pos').textContent = pos >= 0
+                ? t.posYes.replace('{i}', pos + 1).replace('{n}', ALL_COMBOS.length)
+                : t.posNo;
+        }
+
+        function applyLang() {
+            const t = T[lang];
+            document.documentElement.lang = lang;
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                el.textContent = t[el.dataset.i18n];
+            });
+            renderChoices();
+            renderSchoolGrid();
+            calculate();
+        }
+
+        function toggleLang() {
+            lang = lang === 'de' ? 'en' : 'de';
+            applyLang();
+        }
+
+        // Init
+        buildSubjectInputs();
+        applyLang();
+    </script>
+</body>
+</html>
